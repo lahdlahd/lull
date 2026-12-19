@@ -37,6 +37,8 @@ export interface SightOptions {
     /** A breath-out stroke faster than this arms the settle; a breath-in faster than `upSpeed` disarms it. */
     downSpeed: number;
     upSpeed: number;
+    /** The breath out must also have dropped this far (sight units) from its peak to arm. */
+    armDepth: number;
 }
 
 export const SIGHT_DEFAULTS: SightOptions = {
@@ -52,6 +54,7 @@ export const SIGHT_DEFAULTS: SightOptions = {
     stillSpeed: 0.5,
     downSpeed: 0.6,
     upSpeed: 1.4,
+    armDepth: 0,
 };
 
 const median = (xs: number[]): number => {
@@ -89,6 +92,7 @@ export class SightModel {
     private first: number | null = null;
     private stillSince: number | null = null;
     private armed = false;
+    private peak = -Infinity;
     private disarmAt: number | null = null;
     private hand = 0;
     private prevBreath: { t: number; y: number; speed: number } | null = null;
@@ -121,9 +125,10 @@ export class SightModel {
         const dt = pb ? (s.t - pb.t) / 1e6 : 0;
         const speed = pb && dt > 0 ? 0.7 * pb.speed + 0.3 * ((breath - pb.y) / dt) : 0;
         this.prevBreath = { t: s.t, y: breath, speed };
-        if (this.disarmAt != null && s.t > this.disarmAt) { this.armed = false; this.stillSince = null; this.disarmAt = null; }
-        if (speed < -this.o.downSpeed) this.armed = true;
-        else if (speed > this.o.upSpeed) this.armed = false;
+        if (this.disarmAt != null && s.t > this.disarmAt) { this.armed = false; this.stillSince = null; this.disarmAt = null; this.peak = breath; }
+        if (!this.armed) this.peak = Math.max(this.peak, breath);
+        if (speed < -this.o.downSpeed && this.peak - breath >= this.o.armDepth) { this.armed = true; this.peak = -Infinity; }
+        else if (speed > this.o.upSpeed) { this.armed = false; this.peak = breath; }
         if (Math.abs(speed) < this.o.stillSpeed && this.armed) this.stillSince ??= s.t; else this.stillSince = null;
         const still = this.stillSince == null ? 0 : (s.t - this.stillSince) / 1e6;
         const target = (this.o.handMin + (this.o.handMax - this.o.handMin) * Math.exp(-still / this.o.settleS)) * this.swayFactor;
