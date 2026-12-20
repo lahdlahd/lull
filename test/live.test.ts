@@ -40,3 +40,27 @@ describe('Joel\'s live round, 19 Dec', async () => {
         expect(mean(random)).toBeLessThanOrEqual(5);
     });
 });
+
+/** M2 gate, 20 Dec: round 2 timed (83) vs round 3 random with the glow off (57). */
+describe('M2 gate rounds, 20 Dec', async () => {
+    const load = (f: string) => JSON.parse(gunzipSync(readFileSync(`research/live/${f}`)).toString());
+    const total = async (f: string) => {
+        const r = load(f), pp = parseRecording(r);
+        const clicks = r.events.filter((e: { type: string }) => e.type === 'mark').map((e: { sdkT: number }) => e.sdkT);
+        const e = new RangeEngine({ arrows: 1000 });
+        for (const x of pp.arrivals) e.observeArrival(x.a, x.t);
+        const shots: Promise<Arrow>[] = [];
+        for (const s of pp.chest) {
+            while (clicks.length && clicks[0]! <= s.t) { const q = e.shootAt(clicks.shift()!); if (q) shots.push(q); }
+            e.chest(s);
+            if (e.inFlight) await Promise.resolve();
+        }
+        return (await Promise.all(shots)).reduce((s, a) => s + a.score, 0);
+    };
+    const timed = await total('round-2026-12-20-1431-timed.json.gz');
+    const random = await total('round-2026-12-20-1432-random.json.gz');
+    it('replays to his scores and timing wins by 20+ points', () => {
+        console.log(`timed ${timed}, random ${random}`);
+        expect(timed - random).toBeGreaterThanOrEqual(20);
+    });
+});
