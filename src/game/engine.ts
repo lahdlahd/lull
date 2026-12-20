@@ -27,9 +27,18 @@ export type Mode = 'range' | 'biathlon';
 export const BAD_CODES: Record<number, string> = {
     1: 'No face found. Sit in front of the camera.',
     2: 'More than one face in view.',
+    3: 'Move to the middle of the picture.',
+    5: 'Too dark. Put a light in front of you.',
+    6: 'Too bright. Move away from the window or light behind the camera.',
     7: 'Chest not visible. Sit back so your upper chest is in the picture.',
+    11: 'The camera is too slow. Put a light in front of you.',
     12: 'Too much movement. Keep your body still and let only your breath move.',
     13: 'Too close to the camera. Sit back a little.',
+    14: 'Too far from the camera. Move a little closer.',
+    // 20 Dec Biathlon round: 15 blocked all readings for up to 21 s at a time.
+    15: 'Your face is too high in the picture. Sit lower or tilt the screen down.',
+    16: 'Your face is too low in the picture. Sit up or tilt the screen up.',
+    17: 'Face the camera.',
 };
 
 export interface Arrow extends Shot {
