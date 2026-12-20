@@ -18,7 +18,7 @@ const bridge: StillBridge = {
     },
     deleteAll: () => ipcRenderer.invoke(IPC.deleteAll),
     openPortal: () => ipcRenderer.invoke(IPC.openPortal),
-    devReplay: () => ipcRenderer.invoke(IPC.devReplay),
+    replay: () => ipcRenderer.invoke(IPC.replay),
     saveRound: (json: string) => ipcRenderer.invoke(IPC.saveRound, json),
 };
 

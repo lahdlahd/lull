@@ -67,10 +67,11 @@ function registerIpc() {
         fs.writeFileSync(file, zlib.gzipSync(json));
         return file;
     });
-    // Development self-test only: hands the page a recorded session (numbers only).
-    handle(IPC.devReplay, () => {
-        const p = process.env.STILL_REPLAY;
-        if (process.env.STILL_SELFTEST !== '1' || !p) return null;
+    // Replay mode: Joel's recorded breathing (numbers only), so judges can play with no
+    // camera or key. The development self-test may point it at another recording.
+    handle(IPC.replay, () => {
+        const override = process.env.STILL_SELFTEST === '1' ? process.env.STILL_REPLAY : undefined;
+        const p = override ?? path.join(app.getAppPath(), 'assets', 'replay-joel-2026-12-15.json.gz');
         return JSON.parse(zlib.gunzipSync(fs.readFileSync(p)).toString('utf8'));
     });
 }

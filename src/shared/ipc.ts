@@ -10,7 +10,7 @@ export const IPC = {
     settingsSave: 'still:settings:save',
     deleteAll: 'still:delete-all',
     openPortal: 'still:open-portal',
-    devReplay: 'still:dev-replay',
+    replay: 'still:replay',
     saveRound: 'still:save-round',
 } as const;
 
@@ -25,6 +25,8 @@ export interface Settings {
     consentAccepted: boolean;
     /** Show the steady glow after you breathe out (a hint for beginners). */
     coachGlow: boolean;
+    /** Show the live breath trace, settle moments and pulse under the target (C). */
+    coachView: boolean;
     reducedMotion: boolean;
     /** Cap the camera's exposure so it keeps 30 fps in a dim room (picture gets darker). */
     fastExposure: boolean;
@@ -35,6 +37,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
     consentAccepted: false,
     coachGlow: true,
+    coachView: false,
     reducedMotion: false,
     fastExposure: true,
     bestRound: null,
@@ -57,6 +60,6 @@ export interface StillBridge {
     openPortal(): Promise<void>;
     /** Saves a round's numbers (breath trace, pulse, validation codes, shots) to Downloads; returns the file path. */
     saveRound(json: string): Promise<string>;
-    /** Development self-test only: a recorded session (numbers only), else null. */
-    devReplay(): Promise<unknown | null>;
+    /** The bundled recorded session judges can play without a camera (numbers only). */
+    replay(): Promise<unknown>;
 }

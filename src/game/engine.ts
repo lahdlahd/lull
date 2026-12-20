@@ -11,13 +11,17 @@
  *           Shots taken while the SDK cannot see the chest properly are void and the
  *           arrow is handed back.
  *  done:    after `arrows` scoring shots.
+ *
+ * Biathlon adds an `exercise` phase after warm-up (jumping jacks, then sit back down);
+ * while the pulse stays above resting, the bow arm shakes more (pulseShake).
  */
 import {
-    ClockSync, CoachPause, HoldRule, ShotJudge, SightModel, pulseFactor, restingPulse,
+    ClockSync, CoachPause, HoldRule, ShotJudge, SightModel, pulseFactor, pulseShake, restingPulse,
     type RecordingEvent, type Sample, type Shot, type SightPoint,
 } from '../signal';
 
-export type Phase = 'warmup' | 'aiming' | 'done';
+export type Phase = 'warmup' | 'exercise' | 'aiming' | 'done';
+export type Mode = 'range' | 'biathlon';
 
 /** SDK validation codes that make a shot void (see @smartspectra/node-sdk ValidationCode). */
 export const BAD_CODES: Record<number, string> = {
@@ -32,6 +36,8 @@ export interface Arrow extends Shot {
     n: number;
     /** The coach glow was on at the moment of the click. */
     glow: boolean;
+    /** Stable pulse at the release (null if none yet). */
+    pulse: number | null;
     void: boolean;
     reason?: string;
 }
@@ -50,6 +56,7 @@ export interface RoundSummary {
 }
 
 export interface EngineOptions {
+    mode: Mode;
     arrows: number;
     warmupUs: number;
     /** Share of frames in the last `badWindowUs` that must be bad to void a shot. */
@@ -62,7 +69,7 @@ export interface EngineOptions {
 }
 
 export const ENGINE_DEFAULTS: EngineOptions = {
-    arrows: 10, warmupUs: 20e6, badShare: 0.5, badWindowUs: 1e6, pauseAfterUs: 1.5e6, playoutUs: 70e3,
+    mode: 'range', arrows: 10, warmupUs: 20e6, badShare: 0.5, badWindowUs: 1e6, pauseAfterUs: 1.5e6, playoutUs: 70e3,
 };
 
 export class RangeEngine {
@@ -78,6 +85,12 @@ export class RangeEngine {
     /** Every sight point of the round, for the summary's breath strips. */
     readonly trace: SightPoint[] = [];
     readonly arrows: Arrow[] = [];
+    /** Last 12 s of the sight for the coach view. */
+    readonly recent: { t: number; y: number; breath: number; glow: boolean; armed: boolean }[] = [];
+    /** Biathlon: pulse readings over the round, for the summary. */
+    readonly pulseLog: { t: number; v: number }[] = [];
+    exerciseStart: number | null = null;
+    shake = 0;
     phase: Phase = 'warmup';
     firstT: number | null = null;
     resting: number | null = null;
@@ -109,12 +122,16 @@ export class RangeEngine {
         const holdF = this.hold.update(p.t, p.speed);
         this.swayFactor = holdF * pulseFactor(this.pulseNow, this.resting);
         this.sight.swayFactor = this.swayFactor;
+        this.shake = this.o.mode === 'biathlon' && this.phase === 'aiming' ? pulseShake(this.pulseNow, this.resting) : 0;
+        this.sight.extraSway = this.shake;
         // Glow = settled after breathing out, and not yet held so long that the bow shakes.
         const on = this.glow.update(p) && !this.hold.shouldBreathe(p.t);
         this.glowOn = on;
         this.glowHist.push({ t: p.t, on });
+        this.recent.push({ t: p.t, y: p.y, breath: p.breath, glow: on, armed: this.sight.settling });
+        while (this.recent.length && p.t - this.recent[0]!.t > 12e6) this.recent.shift();
         while (this.glowHist.length && p.t - this.glowHist[0]!.t > 30e6) this.glowHist.shift();
-        if (this.phase !== 'warmup') this.trace.push(p);
+        if (this.phase === 'aiming' || this.phase === 'done') this.trace.push(p);
         if (this.phase === 'warmup' && this.warmupProgress(p.t) >= 1) this.startAiming();
         this.judge.advance(p.t, p);
         return p;
@@ -123,7 +140,7 @@ export class RangeEngine {
     pulse(r: { t: number; v: number; stable: boolean }): void {
         this.pulses.push(r);
         this.log.push({ type: 'pr', t: r.t, v: r.v, s: r.stable ? 1 : 0 });
-        if (r.stable) this.pulseNow = r.v;
+        if (r.stable) { this.pulseNow = r.v; this.pulseLog.push({ t: r.t, v: r.v }); }
         while (this.pulses.length > 600) this.pulses.shift();
     }
 
@@ -149,8 +166,14 @@ export class RangeEngine {
     }
 
     private startAiming(): void {
-        this.phase = 'aiming';
         this.resting = restingPulse(this.pulses);
+        if (this.o.mode === 'biathlon') { this.phase = 'exercise'; this.exerciseStart = this.sight.latest?.t ?? null; }
+        else this.phase = 'aiming';
+    }
+
+    /** Biathlon: the player is back in the chair after the jumping jacks. */
+    finishExercise(): void {
+        if (this.phase === 'exercise') this.phase = 'aiming';
     }
 
     /** Framing hint when the SDK has reported a problem for a while; null when fine. */
@@ -202,12 +225,13 @@ export class RangeEngine {
         if (this.phase !== 'aiming' || this.inFlight || this.arrowsLeft <= 0) return null;
         this.inFlight = true;
         const glow = this.glowAt(t);
+        const pulse = this.pulseNow;
         // The breath out is used up: the hand stays unsettled until the next one.
         this.sight.disarmAfter(t);
         this.glow.resetAfter(t);
         return this.judge.shoot(t).then((shot) => {
             const reason = this.voidReason(t);
-            const arrow: Arrow = { ...shot, n: this.arrows.length + 1, glow, void: !!reason, ...(reason ? { reason, score: 0 } : {}) };
+            const arrow: Arrow = { ...shot, n: this.arrows.length + 1, glow, pulse, void: !!reason, ...(reason ? { reason, score: 0 } : {}) };
             this.arrows.push(arrow);
             this.log.push({ type: 'mark', trial: 'range', phase: 'shot', t: t + this.clock.offset, sdkT: t, score: arrow.score, glow: arrow.glow, void: arrow.void });
             this.inFlight = false;

@@ -3,7 +3,7 @@ import { bridge, cleanError } from '../bridge';
 import { scoreWord, spreadWord, type RangeEngine } from '../../game/engine';
 import { C, drawArrowHit, drawStrip, drawTarget } from '../range/draw';
 
-interface Props { engine: RangeEngine; best: number | null; isNewBest: boolean; onAgain: () => void; onSettings: () => void }
+interface Props { engine: RangeEngine; label: string; best: number | null; isNewBest: boolean; onAgain: () => void; onSettings: () => void }
 
 function Strip({ engine, t }: { engine: RangeEngine; t: number }) {
     const ref = useRef<HTMLCanvasElement>(null);
@@ -19,7 +19,8 @@ function Strip({ engine, t }: { engine: RangeEngine; t: number }) {
     return <canvas ref={ref} className="strip" aria-hidden="true" />;
 }
 
-export function Summary({ engine, best, isNewBest, onAgain, onSettings }: Props) {
+export function Summary({ engine, label, best, isNewBest, onAgain, onSettings }: Props) {
+    const biathlon = engine.o.mode === 'biathlon';
     const s = useMemo(() => engine.summary(), [engine]);
     const [saved, setSaved] = useState<string | null>(null);
 
@@ -55,7 +56,7 @@ export function Summary({ engine, best, isNewBest, onAgain, onSettings }: Props)
         <div className="wide summary">
             <div className="summary-head">
                 <div>
-                    <div className="muted">Round complete</div>
+                    <div className="muted">{label} complete</div>
                     <div className="total" data-testid="round-total">{s.total}<span> / {s.max}</span></div>
                     <div className="muted">{isNewBest ? 'New best round' : best != null ? `Best round: ${best}` : ''}</div>
                 </div>
@@ -74,6 +75,7 @@ export function Summary({ engine, best, isNewBest, onAgain, onSettings }: Props)
                         <dt>Released in the steady moment</dt><dd>{s.glowShots} of {s.arrows.length - s.voided} arrows</dd>
                         <dt>Their average</dt><dd>{f1(s.glowMean)} points</dd>
                         <dt>Other arrows' average</dt><dd>{f1(s.otherMean)} points</dd>
+                        {biathlon && (<><dt>Resting pulse</dt><dd>{s.restingPulse != null ? `${Math.round(s.restingPulse)}/min` : 'not measured'}</dd></>)}
                         {s.voided > 0 && (<><dt>Void (chest not seen)</dt><dd>{s.voided}</dd></>)}
                     </dl>
                 </div>
@@ -84,7 +86,7 @@ export function Summary({ engine, best, isNewBest, onAgain, onSettings }: Props)
                             {s.arrows.map((a) => (
                                 <tr key={`${a.n}-${a.t}`} className={a.void ? 'void' : ''}>
                                     <td>{a.n}</td>
-                                    <td>{scoreWord(a.score, a.void)}{!a.void && <span className="muted"> · {a.score}</span>}{a.glow && !a.void && <span className="tag">steady</span>}</td>
+                                    <td>{scoreWord(a.score, a.void)}{!a.void && <span className="muted"> · {a.score}</span>}{a.glow && !a.void && <span className="tag">steady</span>}{biathlon && a.pulse != null && <div className="muted small">pulse {Math.round(a.pulse)}</div>}</td>
                                     <td><Strip engine={engine} t={a.t} /></td>
                                 </tr>
                             ))}

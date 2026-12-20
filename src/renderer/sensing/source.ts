@@ -16,6 +16,8 @@ export interface SourceEvents {
     /** Frames per second: delivered by the camera, and passed to the SDK. */
     rates: (camera: number, sent: number) => void;
     error: (e: SourceError) => void;
+    /** Replay only: the breathing cue the recorded player was following. */
+    cue: (phase: string, durationS: number) => void;
 }
 
 type Fn<K extends keyof SourceEvents> = SourceEvents[K];
@@ -23,7 +25,7 @@ type Fn<K extends keyof SourceEvents> = SourceEvents[K];
 export class Emitter {
     private ls: { [K in keyof SourceEvents]: Set<Fn<K>> } = {
         phase: new Set(), chest: new Set(), pulse: new Set(), breathingRate: new Set(),
-        validation: new Set(), arrival: new Set(), rates: new Set(), error: new Set(),
+        validation: new Set(), arrival: new Set(), rates: new Set(), error: new Set(), cue: new Set(),
     };
 
     on<K extends keyof SourceEvents>(ev: K, fn: SourceEvents[K]): () => void {

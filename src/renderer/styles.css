@@ -186,3 +186,9 @@ label.check input { margin-top: 4px; }
 .strip { width: 220px; height: 40px; display: block; }
 .tag { margin-left: 8px; font-size: 11px; color: var(--accent-ink); background: var(--accent); border-radius: 4px; padding: 1px 6px; }
 tr.void td { color: var(--text-2); }
+.hud-mode { margin-top: 10px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.hud-pulse { margin-top: 6px; font-size: 13px; color: var(--text-2); }
+.hud-bottom { display: flex; gap: 8px; }
+.replay-tag { max-width: 280px; }
+.replay-cue { margin-top: 4px; color: var(--text); font-size: 14px; font-weight: 600; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }

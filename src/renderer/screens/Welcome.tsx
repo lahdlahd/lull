@@ -1,6 +1,6 @@
-interface Props { onAccept: () => void; declined: boolean; onDecline: () => void }
+interface Props { onAccept: () => void; declined: boolean; onDecline: () => void; onReplay: () => void }
 
-export function Welcome({ onAccept, declined, onDecline }: Props) {
+export function Welcome({ onAccept, declined, onDecline, onReplay }: Props) {
     return (
         <div className="column">
             <h1>Still is archery you aim with your breath.</h1>
@@ -38,7 +38,9 @@ export function Welcome({ onAccept, declined, onDecline }: Props) {
             <div className="row">
                 <button className="btn primary" data-testid="consent-accept" onClick={onAccept}>I understand, continue</button>
                 <button className="btn" data-testid="consent-decline" onClick={onDecline}>Not now</button>
+                <button className="btn" data-testid="welcome-replay" onClick={onReplay}>Try it without a camera</button>
             </div>
+            <p className="hint">"Try it without a camera" plays the developer's recorded breathing (numbers only, recorded 15 Dec 2026): you time your shots against his breath. It needs no camera, no API key and no consent.</p>
             {declined && (
                 <p className="notice">No problem. Still needs the camera to read your breathing, so there is nothing to play without it. Continue whenever you are ready.</p>
             )}

@@ -11,6 +11,7 @@ export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     const s = input as Record<string, unknown>;
     if (typeof s.consentAccepted === 'boolean') out.consentAccepted = s.consentAccepted;
     if (typeof s.coachGlow === 'boolean') out.coachGlow = s.coachGlow;
+    if (typeof s.coachView === 'boolean') out.coachView = s.coachView;
     if (typeof s.reducedMotion === 'boolean') out.reducedMotion = s.reducedMotion;
     if (typeof s.fastExposure === 'boolean') out.fastExposure = s.fastExposure;
     // Scoring got harder on 17 Dec (v2); best rounds from the old scoring are dropped.

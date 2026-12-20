@@ -4,7 +4,7 @@
 import { parseRecording, type Recording } from '../../signal';
 import { Emitter, type SignalSource, type SourcePhase } from './source';
 
-type Ev = { t: number; k: 'chest' | 'pulse' | 'rate' | 'val'; v: number; s?: boolean };
+type Ev = { t: number; k: 'chest' | 'pulse' | 'rate' | 'val' | 'cue'; v: number; s?: boolean; phase?: string };
 
 export class ReplaySource extends Emitter implements SignalSource {
     readonly isReplay = true;
@@ -24,6 +24,10 @@ export class ReplaySource extends Emitter implements SignalSource {
             ...p.pulse.map((s) => ({ t: s.t, k: 'pulse' as const, v: s.v, s: s.stable })),
             ...p.breathingRate.map((s) => ({ t: s.t, k: 'rate' as const, v: s.v, s: s.stable })),
             ...p.validation.map((s) => ({ t: s.t, k: 'val' as const, v: s.code })),
+            // Paced-breathing cues carry their SDK time (added when the replay was built).
+            ...(rec.events as { type: string; sdkT?: number; phase?: string; durationS?: number }[])
+                .filter((e) => e.type === 'mark' && typeof e.sdkT === 'number')
+                .map((e) => ({ t: e.sdkT!, k: 'cue' as const, v: e.durationS ?? 0, phase: e.phase })),
         ].sort((a, b) => a.t - b.t);
     }
 
@@ -48,6 +52,7 @@ export class ReplaySource extends Emitter implements SignalSource {
                 if (e.k === 'chest') this.emit('chest', e.t, e.v);
                 else if (e.k === 'pulse') this.emit('pulse', e.t, e.v, !!e.s);
                 else if (e.k === 'rate') this.emit('breathingRate', e.t, e.v, !!e.s);
+                else if (e.k === 'cue') this.emit('cue', e.phase ?? '', e.v);
                 else this.emit('validation', e.t, e.v);
             }
             if (newest) this.emit('arrival', now, newest);

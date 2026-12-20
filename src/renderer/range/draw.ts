@@ -1,6 +1,6 @@
 // Canvas drawing for the range. Pure functions of a view state, so the self-test and
 // the summary can reuse them. 1 sight unit = the target radius.
-import type { Arrow } from '../../game/engine';
+import type { Arrow, Phase } from '../../game/engine';
 import type { SightPoint } from '../../signal';
 
 export const C = {
@@ -13,7 +13,7 @@ export interface Flight { start: number; arrow?: Arrow; from: { x: number; y: nu
 
 export interface RangeView {
     w: number; h: number; now: number;
-    phase: 'warmup' | 'aiming' | 'done';
+    phase: Phase;
     warmup: number;
     sight?: SightPoint;
     glow: boolean;
@@ -160,4 +160,63 @@ export function drawStrip(g: CanvasRenderingContext2D, w: number, h: number, pts
         g.strokeStyle = C.ink; g.lineWidth = 1.5; g.stroke();
     }
     g.fillStyle = C.amber; g.fillRect(X(clickT) - 1, 0, 2, h);
+}
+
+export interface CoachData {
+    now: number;                          // SDK time of the newest point
+    recent: { t: number; y: number; breath: number; glow: boolean; armed: boolean }[];
+    shots: { t: number; score: number; void: boolean }[];
+    pulse: number | null;
+    resting: number | null;
+    holdS: number;
+    graceS: number;
+    armed: boolean;
+    settled: boolean;
+    shake: number;
+    biathlon: boolean;
+}
+
+/** Coach view: the last 10 s of breath, the settled moments, the pulse and each shot. */
+export function drawCoach(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, d: CoachData) {
+    const span = 10e6;
+    g.save();
+    g.fillStyle = 'rgba(15,17,22,0.86)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); g.stroke();
+    const px = x + 12, pw = w - 24, py = y + 30, ph = h - 70;
+    g.font = '600 12px Inter Variable, sans-serif'; g.fillStyle = C.quiet;
+    g.fillText('COACH VIEW · last 10 s of breath · amber = settled (C to hide)', px, y + 19);
+    const X = (t: number) => px + ((t - (d.now - span)) / span) * pw;
+    const Y = (v: number) => py + ph / 2 - (Math.max(-2, Math.min(2, v)) / 2) * (ph / 2);
+    // Bands: settled (glow) moments.
+    let bandStart: number | null = null;
+    const pts = d.recent.filter((p) => p.t >= d.now - span);
+    for (const p of pts) {
+        if (p.glow && bandStart == null) bandStart = p.t;
+        if (!p.glow && bandStart != null) { g.fillStyle = 'rgba(242,181,68,0.18)'; g.fillRect(X(bandStart), py, X(p.t) - X(bandStart), ph); bandStart = null; }
+    }
+    if (bandStart != null) { g.fillStyle = 'rgba(242,181,68,0.18)'; g.fillRect(X(bandStart), py, X(d.now) - X(bandStart), ph); }
+    g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(px, py + ph / 2, pw, 1);
+    if (pts.length > 1) {
+        g.beginPath();
+        pts.forEach((p, i) => (i ? g.lineTo(X(p.t), Y(p.breath)) : g.moveTo(X(p.t), Y(p.breath))));
+        g.strokeStyle = C.ink; g.lineWidth = 2; g.stroke();
+    }
+    for (const s of d.shots) {
+        if (s.t < d.now - span) continue;
+        g.fillStyle = C.amber; g.fillRect(X(s.t) - 1, py, 2, ph);
+        g.font = '600 11px Inter Variable, sans-serif';
+        g.fillText(s.void ? 'void' : String(s.score), X(s.t) + 4, py + 12);
+    }
+    g.font = '11px Inter Variable, sans-serif'; g.fillStyle = C.quiet;
+    g.fillText('breath in ↑', px, py - 2);
+    // Status line.
+    const bits = [
+        `Bow arm: ${d.settled ? 'settled' : d.armed ? 'settling' : 'needs a breath out'}`,
+        `Still for ${d.holdS.toFixed(1)} s of ${d.graceS}`,
+        d.pulse != null ? `Pulse ${Math.round(d.pulse)}/min${d.resting != null ? ` (resting ${Math.round(d.resting)})` : ''}` : 'Pulse: waiting',
+    ];
+    if (d.biathlon) bits.push(d.shake > 0 ? `Pulse shake +${Math.round(d.shake * 100)}%` : 'No pulse shake');
+    g.font = '13px Inter Variable, sans-serif'; g.fillStyle = C.ink;
+    g.fillText(bits.join('   ·   '), px, y + h - 14);
+    g.restore();
 }

@@ -7,7 +7,8 @@ import { CameraCheck } from './screens/CameraCheck';
 import { Range } from './screens/Range';
 import { Summary } from './screens/Summary';
 import { SettingsScreen } from './screens/SettingsScreen';
-import type { RangeEngine } from '../game/engine';
+import type { Mode, RangeEngine } from '../game/engine';
+import type { Recording } from '../signal';
 import { DEFAULT_SETTINGS, type KeyStatus, type Settings } from '../shared/ipc';
 
 type Screen = 'loading' | 'welcome' | 'key' | 'check' | 'range' | 'summary' | 'settings';
@@ -28,7 +29,9 @@ export function App() {
     const [declined, setDeclined] = useState(false);
     const [fatal, setFatal] = useState<string | null>(null);
     const [round, setRound] = useState(0);
-    const [finished, setFinished] = useState<{ engine: RangeEngine; best: number | null; isNewBest: boolean } | null>(null);
+    const [finished, setFinished] = useState<{ engine: RangeEngine; label: string; best: number | null; isNewBest: boolean } | null>(null);
+    const [roundCfg, setRoundCfg] = useState<{ mode: Mode; replay: Recording | null }>({ mode: 'range', replay: null });
+    const [loadErr, setLoadErr] = useState<string | null>(null);
     const cameraOn = useCameraOn();
 
     const route = useCallback((s: Settings, k: KeyStatus) => {
@@ -54,10 +57,6 @@ export function App() {
         document.documentElement.classList.toggle('reduced-motion', settings.reducedMotion);
     }, [settings.reducedMotion]);
 
-    // Self-test only (#selftest): let the smoke test move between screens.
-    useEffect(() => {
-        if (location.hash === '#selftest') (window as unknown as { __stillGoto: (s: Screen) => void }).__stillGoto = setScreen;
-    }, []);
 
     // Esc always turns the camera off.
     useEffect(() => {
@@ -74,20 +73,54 @@ export function App() {
         return next;
     }, []);
 
+    const toggleCoach = useCallback(() => {
+        setSettings((s) => { void bridge().settings.save({ coachView: !s.coachView }); return { ...s, coachView: !s.coachView }; });
+    }, []);
+
+    const startRound = useCallback((mode: Mode, replay: Recording | null) => {
+        if (replay) void live.stop();   // a replay round never uses the camera
+        setRoundCfg({ mode, replay });
+        setRound((r) => r + 1);
+        setScreen('range');
+    }, []);
+
+    const startReplay = useCallback(async () => {
+        setLoadErr(null);
+        try {
+            await live.stop();
+            startRound('range', (await bridge().replay()) as Recording);
+        } catch (e) { setLoadErr(`Could not load the recording: ${String((e as Error).message ?? e)}`); }
+    }, [startRound]);
+
+    // Self-test only (#selftest): let the smoke test move between screens.
+    useEffect(() => {
+        if (location.hash === '#selftest') {
+            const w = window as unknown as { __stillGoto: (s: Screen) => void; __stillStart: (m: Mode, replay: boolean) => Promise<void> };
+            w.__stillGoto = setScreen;
+            w.__stillStart = async (m, replay) => startRound(m, replay ? ((await bridge().replay()) as Recording) : null);
+        }
+    }, [startRound]);
+
     const toggleGlow = useCallback(() => {
         setSettings((s) => { void bridge().settings.save({ coachGlow: !s.coachGlow }); return { ...s, coachGlow: !s.coachGlow }; });
     }, []);
 
     const roundDone = useCallback((engine: RangeEngine) => {
         const total = engine.summary().total;
-        setSettings((s) => {
-            const isNewBest = s.bestRound == null || total > s.bestRound;
-            setFinished({ engine, best: s.bestRound, isNewBest });
-            if (isNewBest) void bridge().settings.save({ bestRound: total });
-            return isNewBest ? { ...s, bestRound: total } : s;
-        });
+        const label = roundCfg.replay ? 'Replay round' : engine.o.mode === 'biathlon' ? 'Biathlon' : 'Round';
+        // Only live Range rounds count for the best score.
+        if (roundCfg.replay || engine.o.mode !== 'range') {
+            setFinished({ engine, label, best: null, isNewBest: false });
+        } else {
+            setSettings((s) => {
+                const isNewBest = s.bestRound == null || total > s.bestRound;
+                setFinished({ engine, label, best: s.bestRound, isNewBest });
+                if (isNewBest) void bridge().settings.save({ bestRound: total });
+                return isNewBest ? { ...s, bestRound: total } : s;
+            });
+        }
         setScreen('summary');
-    }, []);
+    }, [roundCfg]);
 
     async function acceptConsent() {
         const s = await save({ consentAccepted: true });
@@ -121,13 +154,14 @@ export function App() {
             <header className="topbar">
                 <div className="topbar-left">
                     <div className="wordmark">Still<span>.</span></div>
-                    {inGame && screen !== 'range' && (
+                    {inGame && screen !== 'range' && settings.consentAccepted && (
                         <nav className="nav" aria-label="Main">
                             <button className={`nav-btn ${screen === 'check' || screen === 'summary' ? 'active' : ''}`} onClick={() => setScreen(finished ? 'summary' : 'check')}>Range</button>
                             <button className={`nav-btn ${screen === 'settings' ? 'active' : ''}`} onClick={() => setScreen('settings')}>Settings</button>
                         </nav>
                     )}
-                    {screen === 'range' && <button className="nav-btn" onClick={() => { void live.stop(); setScreen('check'); }}>Leave round</button>}
+                    {screen === 'range' && <button className="nav-btn" onClick={() => { void live.stop(); setScreen(settings.consentAccepted ? 'check' : 'welcome'); }}>Leave round</button>}
+                    {screen === 'summary' && !settings.consentAccepted && <button className="nav-btn" onClick={() => setScreen('welcome')}>Back to start</button>}
                 </div>
                 <div className="topbar-right">
                     {settings.bestRound != null && <span className="muted small">Best {settings.bestRound}</span>}
@@ -137,32 +171,39 @@ export function App() {
             </header>
             <main className={screen === 'range' ? 'page-full' : 'page'}>
                 {fatal && <p className="notice error">Still could not start: {fatal}</p>}
-                {screen === 'welcome' && <Welcome onAccept={() => void acceptConsent()} declined={declined} onDecline={() => setDeclined(true)} />}
+                {loadErr && <p className="notice error">{loadErr}</p>}
+                {screen === 'welcome' && <Welcome onAccept={() => void acceptConsent()} declined={declined} onDecline={() => setDeclined(true)} onReplay={() => void startReplay()} />}
                 {screen === 'key' && <KeySetup status={keyStatus} onSaved={() => void (async () => { setKeyStatus(await bridge().key.status()); setScreen('check'); })()} />}
                 {screen === 'check' && (
                     <CameraCheck
                         fastExposure={settings.fastExposure}
                         onFastExposure={(on) => void save({ fastExposure: on })}
-                        onReady={() => { setRound((r) => r + 1); setScreen('range'); }}
+                        onReady={(mode) => startRound(mode, null)}
+                        onReplay={() => void startReplay()}
                     />
                 )}
                 {screen === 'range' && (
                     <Range
                         key={round}
+                        mode={roundCfg.mode}
+                        replay={roundCfg.replay}
+                        coachView={settings.coachView}
+                        onToggleCoach={toggleCoach}
                         coachGlow={settings.coachGlow}
                         reducedMotion={settings.reducedMotion}
                         fastExposure={settings.fastExposure}
                         onToggleGlow={toggleGlow}
                         onDone={roundDone}
-                        onBack={() => setScreen('check')}
+                        onBack={() => setScreen(roundCfg.replay && !settings.consentAccepted ? 'welcome' : 'check')}
                     />
                 )}
                 {screen === 'summary' && finished && (
                     <Summary
                         engine={finished.engine}
+                        label={finished.label}
                         best={finished.best}
                         isNewBest={finished.isNewBest}
-                        onAgain={() => { setRound((r) => r + 1); setScreen('range'); }}
+                        onAgain={() => startRound(roundCfg.mode, roundCfg.replay)}
                         onSettings={() => setScreen('settings')}
                     />
                 )}

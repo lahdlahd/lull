@@ -13,7 +13,7 @@ interface Props {
 
 export function SettingsScreen({ settings, onChange, onCameraCheck, onReplaceKey, onRemoveKey, onDeleteAll, onWithdrawConsent }: Props) {
     const [confirmDelete, setConfirmDelete] = useState(false);
-    const toggle = (k: 'coachGlow' | 'reducedMotion' | 'fastExposure', label: string, hint: string) => (
+    const toggle = (k: 'coachGlow' | 'coachView' | 'reducedMotion' | 'fastExposure', label: string, hint: string) => (
         <label className="check spaced">
             <input type="checkbox" checked={settings[k]} onChange={(e) => onChange({ [k]: e.target.checked })} />
             <span>{label}<div className="hint">{hint}</div></span>
@@ -25,6 +25,7 @@ export function SettingsScreen({ settings, onChange, onCameraCheck, onReplaceKey
             <div className="card">
                 <h2>Game</h2>
                 {toggle('coachGlow', 'Coach glow', 'Lights up the sight in the steady moment after you breathe out. Scoring does not depend on it. Shortcut: G.')}
+                {toggle('coachView', 'Coach view', 'Shows your last 10 seconds of breath, the settled moments, your pulse and each shot under the target. Shortcut: C.')}
                 {toggle('reducedMotion', 'Reduced motion', 'Arrows land almost instantly instead of flying.')}
                 <div className="row"><button className="btn" onClick={onCameraCheck}>Camera check</button></div>
             </div>
