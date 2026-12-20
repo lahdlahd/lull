@@ -50,9 +50,15 @@ describe('M2 gate rounds, 20 Dec', async () => {
         const e = new RangeEngine({ arrows: 1000 });
         for (const x of pp.arrivals) e.observeArrival(x.a, x.t);
         const shots: Promise<Arrow>[] = [];
-        for (const s of pp.chest) {
-            while (clicks.length && clicks[0]! <= s.t) { const q = e.shootAt(clicks.shift()!); if (q) shots.push(q); }
-            e.chest(s);
+        // Same order the app sees: chest samples, pulse readings and validation codes by time.
+        const evs = [
+            ...pp.chest.map((s) => ({ t: s.t, f: () => e.chest(s) })),
+            ...pp.pulse.map((x) => ({ t: x.t, f: () => e.pulse(x) })),
+            ...pp.validation.map((v) => ({ t: v.t, f: () => e.validation(v.t, v.code) })),
+        ].sort((a, b) => a.t - b.t);
+        for (const ev of evs) {
+            while (clicks.length && clicks[0]! <= ev.t) { const q = e.shootAt(clicks.shift()!); if (q) shots.push(q); }
+            ev.f();
             if (e.inFlight) await Promise.resolve();
         }
         return (await Promise.all(shots)).reduce((s, a) => s + a.score, 0);
