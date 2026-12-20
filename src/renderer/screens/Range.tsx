@@ -188,6 +188,9 @@ export function Range({ mode, replay, coachGlow, coachView, onToggleCoach, reduc
             const r = resultRef.current;
             if (r && now < r.until) return { ...base, message: r.text, sub: r.sub, tone: r.tone, live: `${r.text}. ${r.sub}` };
             const latestT = engine.sight.latest?.t ?? 0;
+            if (engine.phase === 'exercise') {
+                return { ...base, message: 'Biathlon: 20 jumping jacks', sub: 'Stand up and step back: the camera losing you now is fine. Do 20 jumping jacks (or march on the spot), sit back down in the same spot, then press Space. Skip them if you cannot exercise safely.', tone: 'plain' };
+            }
             const framing = engine.framingProblem();
             if (framing) return { ...base, message: 'Paused', sub: framing, tone: 'warn' };
             if (engine.phase === 'warmup') {
@@ -195,12 +198,10 @@ export function Range({ mode, replay, coachGlow, coachView, onToggleCoach, reduc
                     ?? (!engine.sight.latest ? 'Waiting for the first readings. Sit back so your upper chest is in the picture.' : 'Breathe normally and sit still while Still learns your breathing.');
                 return { ...base, message: 'Stringing the bow', sub: hint, tone: 'plain' };
             }
-            if (engine.phase === 'exercise') {
-                return { ...base, message: 'Biathlon: 20 jumping jacks', sub: 'Step back, do 20 jumping jacks (or march on the spot), then sit down and press Space. Skip them if you cannot exercise safely.', tone: 'plain' };
-            }
             if (engine.phase === 'done') return { ...base, message: `${total} / ${engine.o.arrows * 10}`, sub: 'Round complete', tone: 'good' };
             if (engine.hold.shouldBreathe(latestT)) return { ...base, message: 'Breathe', sub: 'Held still too long: your aim starts to shake. Take a breath.', tone: 'warn' };
             if (glowRef.current && engine.glowOn) return { ...base, message: 'Steady', sub: 'Release now', tone: 'good' };
+            if (mode === 'biathlon' && engine.shake === 0 && engine.arrows.length === 0) return { ...base, message: '', sub: 'Your new pulse reading takes about 15 seconds to arrive. The shaking starts when it does.', tone: 'plain' };
             if (mode === 'biathlon' && engine.shake > 0) return { ...base, message: '', sub: 'Your pulse is up, so the bow shakes. Breathe slowly and wait, or shoot now.', tone: 'plain' };
             return { ...base, message: '', sub: 'Breathe out, let the sight settle, then Space or click', tone: 'plain' };
         };
