@@ -7,7 +7,7 @@ import { CameraCheck } from './screens/CameraCheck';
 import { Range } from './screens/Range';
 import { Summary } from './screens/Summary';
 import { SettingsScreen } from './screens/SettingsScreen';
-import type { Mode, RangeEngine } from '../game/engine';
+import type { RangeEngine } from '../game/engine';
 import type { Recording } from '../signal';
 import { DEFAULT_SETTINGS, type KeyStatus, type Settings } from '../shared/ipc';
 
@@ -30,7 +30,7 @@ export function App() {
     const [fatal, setFatal] = useState<string | null>(null);
     const [round, setRound] = useState(0);
     const [finished, setFinished] = useState<{ engine: RangeEngine; label: string; best: number | null; isNewBest: boolean } | null>(null);
-    const [roundCfg, setRoundCfg] = useState<{ mode: Mode; replay: Recording | null }>({ mode: 'range', replay: null });
+    const [roundCfg, setRoundCfg] = useState<{ replay: Recording | null }>({ replay: null });
     const [loadErr, setLoadErr] = useState<string | null>(null);
     const cameraOn = useCameraOn();
 
@@ -77,9 +77,9 @@ export function App() {
         setSettings((s) => { void bridge().settings.save({ coachView: !s.coachView }); return { ...s, coachView: !s.coachView }; });
     }, []);
 
-    const startRound = useCallback((mode: Mode, replay: Recording | null) => {
+    const startRound = useCallback((replay: Recording | null) => {
         if (replay) void live.stop();   // a replay round never uses the camera
-        setRoundCfg({ mode, replay });
+        setRoundCfg({ replay });
         setRound((r) => r + 1);
         setScreen('range');
     }, []);
@@ -88,16 +88,16 @@ export function App() {
         setLoadErr(null);
         try {
             await live.stop();
-            startRound('range', (await bridge().replay()) as Recording);
+            startRound((await bridge().replay()) as Recording);
         } catch (e) { setLoadErr(`Could not load the recording: ${String((e as Error).message ?? e)}`); }
     }, [startRound]);
 
     // Self-test only (#selftest): let the smoke test move between screens.
     useEffect(() => {
         if (location.hash === '#selftest') {
-            const w = window as unknown as { __stillGoto: (s: Screen) => void; __stillStart: (m: Mode, replay: boolean) => Promise<void> };
+            const w = window as unknown as { __stillGoto: (s: Screen) => void; __stillStart: (replay: boolean) => Promise<void> };
             w.__stillGoto = setScreen;
-            w.__stillStart = async (m, replay) => startRound(m, replay ? ((await bridge().replay()) as Recording) : null);
+            w.__stillStart = async (replay) => startRound(replay ? ((await bridge().replay()) as Recording) : null);
         }
     }, [startRound]);
 
@@ -107,9 +107,9 @@ export function App() {
 
     const roundDone = useCallback((engine: RangeEngine) => {
         const total = engine.summary().total;
-        const label = roundCfg.replay ? 'Replay round' : engine.o.mode === 'biathlon' ? 'Biathlon' : 'Round';
+        const label = roundCfg.replay ? 'Replay round' : 'Round';
         // Only live Range rounds count for the best score.
-        if (roundCfg.replay || engine.o.mode !== 'range') {
+        if (roundCfg.replay) {
             setFinished({ engine, label, best: null, isNewBest: false });
         } else {
             setSettings((s) => {
@@ -178,14 +178,13 @@ export function App() {
                     <CameraCheck
                         fastExposure={settings.fastExposure}
                         onFastExposure={(on) => void save({ fastExposure: on })}
-                        onReady={(mode) => startRound(mode, null)}
+                        onReady={() => startRound(null)}
                         onReplay={() => void startReplay()}
                     />
                 )}
                 {screen === 'range' && (
                     <Range
                         key={round}
-                        mode={roundCfg.mode}
                         replay={roundCfg.replay}
                         coachView={settings.coachView}
                         onToggleCoach={toggleCoach}
@@ -203,7 +202,7 @@ export function App() {
                         label={finished.label}
                         best={finished.best}
                         isNewBest={finished.isNewBest}
-                        onAgain={() => startRound(roundCfg.mode, roundCfg.replay)}
+                        onAgain={() => startRound(roundCfg.replay)}
                         onSettings={() => setScreen('settings')}
                     />
                 )}

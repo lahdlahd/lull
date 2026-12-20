@@ -20,7 +20,6 @@ function Strip({ engine, t }: { engine: RangeEngine; t: number }) {
 }
 
 export function Summary({ engine, label, best, isNewBest, onAgain, onSettings }: Props) {
-    const biathlon = engine.o.mode === 'biathlon';
     const s = useMemo(() => engine.summary(), [engine]);
     const [saved, setSaved] = useState<string | null>(null);
 
@@ -75,7 +74,6 @@ export function Summary({ engine, label, best, isNewBest, onAgain, onSettings }:
                         <dt>Released in the steady moment</dt><dd>{s.glowShots} of {s.arrows.length - s.voided} arrows</dd>
                         <dt>Their average</dt><dd>{f1(s.glowMean)} points</dd>
                         <dt>Other arrows' average</dt><dd>{f1(s.otherMean)} points</dd>
-                        {biathlon && (<><dt>Resting pulse</dt><dd>{s.restingPulse != null ? `${Math.round(s.restingPulse)}/min` : 'not measured'}</dd></>)}
                         {s.voided > 0 && (<><dt>Void (chest not seen)</dt><dd>{s.voided}</dd></>)}
                     </dl>
                 </div>
@@ -86,7 +84,7 @@ export function Summary({ engine, label, best, isNewBest, onAgain, onSettings }:
                             {s.arrows.map((a) => (
                                 <tr key={`${a.n}-${a.t}`} className={a.void ? 'void' : ''}>
                                     <td>{a.n}</td>
-                                    <td>{scoreWord(a.score, a.void)}{!a.void && <span className="muted"> · {a.score}</span>}{a.glow && !a.void && <span className="tag">steady</span>}{biathlon && a.pulse != null && <div className="muted small">pulse {Math.round(a.pulse)}</div>}</td>
+                                    <td>{scoreWord(a.score, a.void)}{!a.void && <span className="muted"> · {a.score}</span>}{a.glow && !a.void && <span className="tag">steady</span>}</td>
                                     <td><Strip engine={engine} t={a.t} /></td>
                                 </tr>
                             ))}

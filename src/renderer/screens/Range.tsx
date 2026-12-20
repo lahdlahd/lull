@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BAD_CODES, RangeEngine, scoreWord, type Arrow, type Mode } from '../../game/engine';
+import { BAD_CODES, RangeEngine, scoreWord, type Arrow } from '../../game/engine';
 import type { Recording } from '../../signal';
 import { bridge } from '../bridge';
 import { roundSource } from '../sources';
@@ -9,7 +9,6 @@ import { drawBreathMeter, drawCoach, drawRange, type Flight } from '../range/dra
 import { thunk, twang } from '../range/sound';
 
 interface Props {
-    mode: Mode;
     /** A recorded session to play instead of the camera (replay mode). */
     replay: Recording | null;
     coachGlow: boolean;
@@ -37,10 +36,10 @@ interface Hud {
 
 const LAND_MS = 500;
 
-export function Range({ mode, replay, coachGlow, coachView, onToggleCoach, reducedMotion, fastExposure, onToggleGlow, onDone, onBack }: Props) {
-    const arrowsTotal = mode === 'biathlon' ? 5 : 10;
+export function Range({ replay, coachGlow, coachView, onToggleCoach, reducedMotion, fastExposure, onToggleGlow, onDone, onBack }: Props) {
+    const arrowsTotal = 10;
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const engineRef = useRef<RangeEngine>(new RangeEngine(mode === 'biathlon' ? { mode, arrows: 5, warmupUs: 30e6 } : {}));
+    const engineRef = useRef<RangeEngine>(new RangeEngine());
     const cueRef = useRef<{ phase: string; until: number } | null>(null);
     const coachRef = useRef(coachView);
     const sourceRef = useRef<SignalSource | null>(null);
@@ -67,6 +66,7 @@ export function Range({ mode, replay, coachGlow, coachView, onToggleCoach, reduc
         const offs = [
             source.on('chest', (t, v) => { engine.chest({ t, v }); }),
             source.on('pulse', (t, v, stable) => engine.pulse({ t, v, stable })),
+            source.on('breathingRate', (t, v, stable) => engine.breathingRate({ t, v, stable })),
             source.on('validation', (t, code) => { engine.validation(t, code); lastValRef.current = code; }),
             source.on('arrival', (a, t) => engine.observeArrival(a, t)),
             source.on('error', (e) => setError(describeSdkError(e))),
@@ -99,7 +99,6 @@ export function Range({ mode, replay, coachGlow, coachView, onToggleCoach, reduc
             resultRef.current = { text: 'Not yet', sub: 'The bow is still being strung.', until: now + 1200, tone: 'plain' };
             return;
         }
-        if (engine.phase === 'exercise') { engine.finishExercise(); return; }
         const from = engine.display(Date.now() * 1000) ?? { x: 0, y: 0 };
         const p = engine.shootWall(Date.now() * 1000);
         if (!p) return;
@@ -169,7 +168,7 @@ export function Range({ mode, replay, coachGlow, coachView, onToggleCoach, reduc
                 drawCoach(g, w / 2 - cw / 2, h - 178, cw, 160, {
                     now: latestT, recent: engine.recent, shots: engine.arrows, pulse: engine.pulseNow, resting: engine.resting,
                     holdS: engine.hold.stillSeconds(latestT), graceS: 4, armed: engine.sight.settling, settled: engine.glowOn,
-                    shake: engine.shake, biathlon: mode === 'biathlon',
+                    breathingRate: engine.breathingRateNow,
                 });
             }
 
@@ -182,15 +181,12 @@ export function Range({ mode, replay, coachGlow, coachView, onToggleCoach, reduc
             const total = engine.scoring.reduce((s, a) => s + a.score, 0);
             const cue = cueRef.current && now < cueRef.current.until ? cueRef.current.phase : '';
             const pulse = engine.pulseNow != null
-                ? `Pulse ${Math.round(engine.pulseNow)}${engine.resting != null ? ` · resting ${Math.round(engine.resting)}` : ''}${mode === 'biathlon' && engine.shake > 0 ? ' · shaking' : ''}`
+                ? `Pulse ${Math.round(engine.pulseNow)}${engine.resting != null ? ` · resting ${Math.round(engine.resting)}` : ''}`
                 : '';
             const base = { phase: engine.phase, warmup: engine.warmupProgress(), left: engine.arrowsLeft, total, live: '', cue, pulse };
             const r = resultRef.current;
             if (r && now < r.until) return { ...base, message: r.text, sub: r.sub, tone: r.tone, live: `${r.text}. ${r.sub}` };
             const latestT = engine.sight.latest?.t ?? 0;
-            if (engine.phase === 'exercise') {
-                return { ...base, message: 'Biathlon: 20 jumping jacks', sub: 'Stand up and step back: the camera losing you now is fine. Do 20 jumping jacks (or march on the spot), sit back down in the same spot, then press Space. Skip them if you cannot exercise safely.', tone: 'plain' };
-            }
             const framing = engine.framingProblem();
             if (framing) return { ...base, message: 'Paused', sub: framing, tone: 'warn' };
             if (engine.phase === 'warmup') {
@@ -201,8 +197,6 @@ export function Range({ mode, replay, coachGlow, coachView, onToggleCoach, reduc
             if (engine.phase === 'done') return { ...base, message: `${total} / ${engine.o.arrows * 10}`, sub: 'Round complete', tone: 'good' };
             if (engine.hold.shouldBreathe(latestT)) return { ...base, message: 'Breathe', sub: 'Held still too long: your aim starts to shake. Take a breath.', tone: 'warn' };
             if (glowRef.current && engine.glowOn) return { ...base, message: 'Steady', sub: 'Release now', tone: 'good' };
-            if (mode === 'biathlon' && engine.shake === 0 && engine.arrows.length === 0) return { ...base, message: '', sub: 'Your new pulse reading takes about 15 seconds to arrive. The shaking starts when it does.', tone: 'plain' };
-            if (mode === 'biathlon' && engine.shake > 0) return { ...base, message: '', sub: 'Your pulse is up, so the bow shakes. Breathe slowly and wait, or shoot now.', tone: 'plain' };
             return { ...base, message: '', sub: 'Breathe out, let the sight settle, then Space or click', tone: 'plain' };
         };
         raf = requestAnimationFrame(frame);
@@ -220,7 +214,6 @@ export function Range({ mode, replay, coachGlow, coachView, onToggleCoach, reduc
                 <div className="quiver" aria-label={`${hud.left} arrows left`}>
                     {Array.from({ length: arrowsTotal }, (_, i) => <span key={i} className={i < hud.left ? 'full' : ''} />)}
                 </div>
-                {mode === 'biathlon' && <div className="hud-mode">Biathlon</div>}
                 {hud.pulse && <div className="hud-pulse">{hud.pulse}</div>}
             </div>
             <div className="hud-right">

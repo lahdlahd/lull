@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { live } from '../sources';
 import { cameraErrorText } from '../sdkErrors';
 
-interface Props { fastExposure: boolean; onFastExposure: (on: boolean) => void; onReady: (mode: 'range' | 'biathlon') => void; onReplay: () => void }
+interface Props { fastExposure: boolean; onFastExposure: (on: boolean) => void; onReady: () => void; onReplay: () => void }
 
 type Step = 'idle' | 'measuring' | 'ok' | 'low';
 
@@ -80,10 +80,9 @@ export function CameraCheck({ fastExposure, onFastExposure, onReady, onReplay }:
                             {step === 'measuring' ? 'Checking…' : fps == null ? 'Turn on camera and check' : 'Check again'}
                         </button>
                         {step !== 'idle' && step !== 'measuring' && <button className="btn" onClick={() => void cameraOff()}>Camera off</button>}
-                        <button className="btn primary" data-testid="string-bow" disabled={step !== 'ok'} onClick={() => onReady('range')}>String the bow</button>
-                        <button className="btn" data-testid="biathlon" disabled={step !== 'ok'} onClick={() => onReady('biathlon')}>Biathlon</button>
+                        <button className="btn primary" data-testid="string-bow" disabled={step !== 'ok'} onClick={onReady}>String the bow</button>
                     </div>
-                    <p className="hint"><b>Range:</b> 10 arrows. <b>Biathlon:</b> 20 jumping jacks, then 5 arrows while your pulse comes back down. <button className="link" data-testid="replay" onClick={onReplay}>No camera? Play Joel's recorded breathing</button></p>
+                    <p className="hint"><button className="link" data-testid="replay" onClick={onReplay}>No camera? Play Joel's recorded breathing</button></p>
                     <p className="hint">Stringing the bow takes about 20 seconds while the readings settle. Esc turns the camera off at any time.</p>
                 </div>
             </div>

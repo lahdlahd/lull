@@ -1,7 +1,7 @@
 /**
  * Sway rules: how much the sight wanders, on top of the breath itself.
  *
- *  - Pulse: a pulse above your own resting value makes the hands shakier (Biathlon).
+ *  - Pulse: a pulse above your own resting value makes the hands a little shakier.
  *    Only stable readings are used; the factor is relative to YOUR resting pulse,
  *    because M0 could not validate absolute values against a reference.
  *  - Holding still too long: M0 showed a breath-hold cannot be seen in the trace once
@@ -62,12 +62,3 @@ export function restingPulse(readings: { v: number; stable: boolean }[], minRead
     return xs.length % 2 ? xs[m]! : (xs[m - 1]! + xs[m]!) / 2;
 }
 
-/**
- * Biathlon: extra hand shake (sight units, added to the hand drift) while the pulse is
- * well above the player's own resting value. Nothing below +8 %, then 0.15 per +10 %,
- * capped at 0.6 (about +48 %). Only stable SDK readings reach this.
- */
-export function pulseShake(pulse: number | null, resting: number | null): number {
-    if (pulse == null || resting == null || resting <= 0) return 0;
-    return Math.max(0, Math.min(0.6, (pulse / resting - 1.08) * 1.5));
-}

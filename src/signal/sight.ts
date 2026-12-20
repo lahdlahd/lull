@@ -98,8 +98,6 @@ export class SightModel {
     private prevBreath: { t: number; y: number; speed: number } | null = null;
     /** Multiplies the wander; set from the sway rules (pulse, holding still too long). */
     swayFactor = 1;
-    /** Added to the hand drift (Biathlon: pulse above resting). */
-    extraSway = 0;
 
     constructor(opts: Partial<SightOptions> = {}) {
         this.o = { ...SIGHT_DEFAULTS, ...opts };
@@ -133,7 +131,7 @@ export class SightModel {
         else if (speed > this.o.upSpeed) { this.armed = false; this.peak = breath; }
         if (Math.abs(speed) < this.o.stillSpeed && this.armed) this.stillSince ??= s.t; else this.stillSince = null;
         const still = this.stillSince == null ? 0 : (s.t - this.stillSince) / 1e6;
-        const target = (this.o.handMin + (this.o.handMax - this.o.handMin) * Math.exp(-still / this.o.settleS)) * this.swayFactor + this.extraSway;
+        const target = (this.o.handMin + (this.o.handMax - this.o.handMin) * Math.exp(-still / this.o.settleS)) * this.swayFactor;
         // Settling follows `target` directly; unsettling (after a shot or a breath in) eases in over ~0.5 s.
         const hand = target <= this.hand || !pb ? target : this.hand + (target - this.hand) * Math.min(1, dt / 0.5);
         this.hand = hand;

@@ -3,14 +3,12 @@
 //  1. Replay mode from the welcome screen (no consent, camera or key), coach view on,
 //     shooting like a player: mostly in the steady moment, twice mid breath-in.
 //  2. Consent, key and camera check screens.
-//  3. A Biathlon round on the recording: exercise phase, back in the chair, 5 arrows.
 import type { RangeEngine } from '../game/engine';
-import type { Mode } from '../game/engine';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const shot = async (name: string) => { console.log(`[shot] ${name}`); await sleep(700); };
 const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-type W = { __stillEngine?: RangeEngine; __stillGoto: (s: string) => void; __stillStart: (m: Mode, replay: boolean) => Promise<void> };
+type W = { __stillEngine?: RangeEngine; __stillGoto: (s: string) => void; __stillStart: (replay: boolean) => Promise<void> };
 const w = () => window as unknown as W;
 
 async function waitFor(id: string, ms = 10000): Promise<HTMLElement | null> {
@@ -36,7 +34,6 @@ async function playRound(prefix: string, offPause: number[]) {
     const t0 = performance.now();
     while ((!engine || engine.phase === 'warmup') && performance.now() - t0 < 45000) { await sleep(200); engine = w().__stillEngine; }
     if (!engine) return { error: 'no engine' };
-    if (engine.phase === 'exercise') { await shot(`${prefix}-exercise`); await sleep(1500); press(); await sleep(300); }
     let fired = 0, glowSince: number | null = null, upSince: number | null = null, shotSteady = false;
     const deadline = performance.now() + 200000;
     while (engine.phase === 'aiming' && performance.now() < deadline) {
@@ -58,7 +55,7 @@ async function playRound(prefix: string, offPause: number[]) {
     await sleep(600);
     await shot(`${prefix}-summary`);
     const s = engine.summary();
-    return { mode: engine.o.mode, total: s.total, max: s.max, glowMean: s.glowMean, otherMean: s.otherMean,
+    return { total: s.total, max: s.max, glowMean: s.glowMean, otherMean: s.otherMean,
         arrows: s.arrows.map((a) => `${a.n}:${a.score}${a.glow ? 'g' : ''}${a.late ? 'L' : ''}`).join(' ') };
 }
 
@@ -85,9 +82,6 @@ export function installSelfTest() {
         q('camera-check')?.click();
         await sleep(7500);
         await shot('4-camera-check');
-        // 3. Biathlon on the recording.
-        await w().__stillStart('biathlon', true);
-        r.biathlon = await playRound('5-biathlon', []);
         return r;
     };
 }
