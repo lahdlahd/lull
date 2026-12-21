@@ -18,4 +18,4 @@ and slightly widens the sway in Range.
 
 Also seen only in Biathlon (long waits between arrows): 10–20 s stretches with no breathing
 data, SDK code "face too high" / "chest not visible", after the player shifted in the chair.
-Still now names every SDK framing code on screen.
+Lull now names every SDK framing code on screen.

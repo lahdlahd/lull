@@ -1,12 +1,12 @@
 import type { StillBridge } from '../shared/ipc';
 
 declare global {
-    interface Window { still?: StillBridge }
+    interface Window { lull?: StillBridge }
 }
 
 export function bridge(): StillBridge {
-    if (!window.still) throw new Error('Still bridge is unavailable (preload not loaded).');
-    return window.still;
+    if (!window.lull) throw new Error('Lull bridge is unavailable (preload not loaded).');
+    return window.lull;
 }
 
 /** Electron wraps errors from ipcMain.handle; keep only our message. */

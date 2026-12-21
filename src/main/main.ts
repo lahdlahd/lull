@@ -1,4 +1,4 @@
-// Still — Electron main process.
+// Lull — Electron main process.
 // Security model follows Presage's official Electron quickstart: context isolation,
 // sandboxed renderer, the SDK bridge bound per window, camera-only permission for
 // our own local page, no navigation or popups.
@@ -63,14 +63,14 @@ function registerIpc() {
         if (typeof json !== 'string' || json.length > 50e6) throw new Error('Round data is invalid.');
         JSON.parse(json);
         const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-        const file = path.join(app.getPath('downloads'), `still-round-${stamp}.json.gz`);
+        const file = path.join(app.getPath('downloads'), `lull-round-${stamp}.json.gz`);
         fs.writeFileSync(file, zlib.gzipSync(json));
         return file;
     });
     // Replay mode: Joel's recorded breathing (numbers only), so judges can play with no
     // camera or key. The development self-test may point it at another recording.
     handle(IPC.replay, () => {
-        const override = process.env.STILL_SELFTEST === '1' ? process.env.STILL_REPLAY : undefined;
+        const override = process.env.LULL_SELFTEST === '1' ? process.env.LULL_REPLAY : undefined;
         const p = override ?? path.join(app.getAppPath(), 'assets', 'replay-joel-2026-12-15.json.gz');
         return JSON.parse(zlib.gunzipSync(fs.readFileSync(p)).toString('utf8'));
     });
@@ -83,7 +83,7 @@ function createWindow() {
         minWidth: 900,
         minHeight: 620,
         show: false,
-        title: 'Still',
+        title: 'Lull',
         backgroundColor: '#0f1116',
         autoHideMenuBar: true,
         webPreferences: {
@@ -100,17 +100,17 @@ function createWindow() {
     win.webContents.on('will-navigate', (e) => e.preventDefault());
     win.once('ready-to-show', () => win.show());
     win.on('closed', () => { mainWindow = null; });
-    const selfTest = process.env.STILL_SELFTEST === '1';
+    const selfTest = process.env.LULL_SELFTEST === '1';
     win.loadFile(path.join(__dirname, 'index.html'), selfTest ? { hash: 'selftest' } : undefined);
     if (selfTest) runSelfTest(win);
 }
 
-// Headless smoke test for development only (STILL_SELFTEST=1): prints the UI's
+// Headless smoke test for development only (LULL_SELFTEST=1): prints the UI's
 // self-report and quits. Never active in normal use.
 function runSelfTest(win: BrowserWindow) {
     win.webContents.on('console-message', (_e, _level, msg) => {
         const shot = /^\[shot\] ([a-z0-9-]+)$/.exec(msg);
-        const dir = process.env.STILL_SELFTEST_SHOTS;
+        const dir = process.env.LULL_SELFTEST_SHOTS;
         if (shot && dir) {
             void win.webContents.capturePage().then((img) => {
                 fs.mkdirSync(dir, { recursive: true });
@@ -123,13 +123,13 @@ function runSelfTest(win: BrowserWindow) {
     win.webContents.once('did-finish-load', () => {
         setTimeout(async () => {
             try {
-                const report = await win.webContents.executeJavaScript('window.__stillSelfTest ? window.__stillSelfTest() : "no self-test hook"');
+                const report = await win.webContents.executeJavaScript('window.__lullSelfTest ? window.__lullSelfTest() : "no self-test hook"');
                 console.log('[selftest]', typeof report === 'string' ? report : JSON.stringify(report));
             } catch (e) {
                 console.log('[selftest] failed', e);
             }
             app.quit();
-        }, Number(process.env.STILL_SELFTEST_DELAY ?? 1500));
+        }, Number(process.env.LULL_SELFTEST_DELAY ?? 1500));
     });
 }
 
@@ -141,10 +141,10 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     app.whenReady().then(() => {
-        const dir = process.env.STILL_USER_DATA ?? app.getPath('userData');
+        const dir = process.env.LULL_USER_DATA ?? app.getPath('userData');
         // Self-test on a Linux CI box without a secret store: use a clearly marked
         // test-only encryptor so the flow can be exercised. Never used otherwise.
-        const encryptor = process.env.STILL_SELFTEST === '1' && !safeStorage.isEncryptionAvailable()
+        const encryptor = process.env.LULL_SELFTEST === '1' && !safeStorage.isEncryptionAvailable()
             ? {
                 isEncryptionAvailable: () => true,
                 encryptString: (v: string) => Buffer.from(`SELFTEST:${Buffer.from(v).toString('base64')}`),
@@ -155,7 +155,7 @@ if (!app.requestSingleInstanceLock()) {
         settings = new SettingsStore(path.join(dir, 'settings.json'), files);
         registerIpc();
 
-        // Camera only (never the microphone), and only for Still's own page.
+        // Camera only (never the microphone), and only for Lull's own page.
         const allowCamera = (url: string, mediaTypes: string[] | undefined) =>
             url.startsWith('file://') && Array.isArray(mediaTypes) && mediaTypes.length === 1 && mediaTypes[0] === 'video';
         session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {

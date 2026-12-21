@@ -83,7 +83,7 @@ export function Range({ replay, coachGlow, coachView, onToggleCoach, reducedMoti
                 } else await source.start(null);
             } catch { /* error event already shown */ }
         })();
-        if (location.hash === '#selftest') (window as unknown as { __stillEngine: RangeEngine }).__stillEngine = engine;
+        if (location.hash === '#selftest') (window as unknown as { __lullEngine: RangeEngine }).__lullEngine = engine;
         return () => {
             finished = true;
             offs.forEach((off) => off());
@@ -191,7 +191,7 @@ export function Range({ replay, coachGlow, coachView, onToggleCoach, reducedMoti
             if (framing) return { ...base, message: 'Paused', sub: framing, tone: 'warn' };
             if (engine.phase === 'warmup') {
                 const hint = BAD_CODES[lastValRef.current]
-                    ?? (!engine.sight.latest ? 'Waiting for the first readings. Sit back so your upper chest is in the picture.' : 'Breathe normally and sit still while Still learns your breathing.');
+                    ?? (!engine.sight.latest ? 'Waiting for the first readings. Sit back so your upper chest is in the picture.' : 'Breathe normally and sit still while Lull learns your breathing.');
                 return { ...base, message: 'Stringing the bow', sub: hint, tone: 'plain' };
             }
             if (engine.phase === 'done') return { ...base, message: `${total} / ${engine.o.arrows * 10}`, sub: 'Round complete', tone: 'good' };

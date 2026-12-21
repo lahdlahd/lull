@@ -25,7 +25,7 @@ export function Summary({ engine, label, best, isNewBest, onAgain, onSettings }:
 
     async function saveRound() {
         try {
-            const file = await bridge().saveRound(JSON.stringify({ meta: { app: 'still', kind: 'range-round', saved: new Date().toISOString(), total: s.total }, events: engine.log }));
+            const file = await bridge().saveRound(JSON.stringify({ meta: { app: 'lull', kind: 'range-round', saved: new Date().toISOString(), total: s.total }, events: engine.log }));
             setSaved(`Saved to ${file}`);
         } catch (e) { setSaved(`Could not save: ${cleanError(e)}`); }
     }

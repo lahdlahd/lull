@@ -36,7 +36,7 @@ export function SettingsScreen({ settings, onChange, onCameraCheck, onReplaceKey
             <div className="card">
                 <h2>Your data</h2>
                 <ul className="facts">
-                    <li>Still never records, saves or uploads video or photos.</li>
+                    <li>Lull never records, saves or uploads video or photos.</li>
                     <li>Saved on this computer: your encrypted API key, these settings and your best round score.</li>
                     <li>Presage SmartSpectra checks your key and credits online. Its optional telemetry is off.</li>
                 </ul>

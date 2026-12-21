@@ -1,6 +1,6 @@
 // Preload: exposes exactly two bridges to the page and nothing else.
 //  1. window.__smartspectraBridge — the SDK's own bridge (imported for its side effect).
-//  2. window.still — Still's key and settings calls.
+//  2. window.lull — Lull's key and settings calls.
 import '@smartspectra/node-sdk/preload';
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC, type Settings, type StillBridge } from '../shared/ipc';
@@ -22,4 +22,4 @@ const bridge: StillBridge = {
     saveRound: (json: string) => ipcRenderer.invoke(IPC.saveRound, json),
 };
 
-contextBridge.exposeInMainWorld('still', bridge);
+contextBridge.exposeInMainWorld('lull', bridge);

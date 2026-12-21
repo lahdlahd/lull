@@ -95,9 +95,9 @@ export function App() {
     // Self-test only (#selftest): let the smoke test move between screens.
     useEffect(() => {
         if (location.hash === '#selftest') {
-            const w = window as unknown as { __stillGoto: (s: Screen) => void; __stillStart: (replay: boolean) => Promise<void> };
-            w.__stillGoto = setScreen;
-            w.__stillStart = async (replay) => startRound(replay ? ((await bridge().replay()) as Recording) : null);
+            const w = window as unknown as { __lullGoto: (s: Screen) => void; __lullStart: (replay: boolean) => Promise<void> };
+            w.__lullGoto = setScreen;
+            w.__lullStart = async (replay) => startRound(replay ? ((await bridge().replay()) as Recording) : null);
         }
     }, [startRound]);
 
@@ -153,7 +153,7 @@ export function App() {
         <div className={`app ${screen === 'range' ? 'full' : ''}`}>
             <header className="topbar">
                 <div className="topbar-left">
-                    <div className="wordmark">Still<span>.</span></div>
+                    <div className="wordmark">Lull<span>.</span></div>
                     {inGame && screen !== 'range' && settings.consentAccepted && (
                         <nav className="nav" aria-label="Main">
                             <button className={`nav-btn ${screen === 'check' || screen === 'summary' ? 'active' : ''}`} onClick={() => setScreen(finished ? 'summary' : 'check')}>Range</button>
@@ -170,7 +170,7 @@ export function App() {
                 </div>
             </header>
             <main className={screen === 'range' ? 'page-full' : 'page'}>
-                {fatal && <p className="notice error">Still could not start: {fatal}</p>}
+                {fatal && <p className="notice error">Lull could not start: {fatal}</p>}
                 {loadErr && <p className="notice error">{loadErr}</p>}
                 {screen === 'welcome' && <Welcome onAccept={() => void acceptConsent()} declined={declined} onDecline={() => setDeclined(true)} onReplay={() => void startReplay()} />}
                 {screen === 'key' && <KeySetup status={keyStatus} onSaved={() => void (async () => { setKeyStatus(await bridge().key.status()); setScreen('check'); })()} />}

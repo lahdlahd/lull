@@ -1,6 +1,6 @@
 {
-  "name": "still",
-  "productName": "Still",
+  "name": "lull",
+  "productName": "Lull",
   "version": "0.1.0",
   "private": true,
   "description": "An archery game where your real breathing moves the sight, read from your webcam with Presage SmartSpectra. Shoot in the pause after you breathe out.",

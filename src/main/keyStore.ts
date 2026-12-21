@@ -41,7 +41,7 @@ export class KeyStore {
     save(raw: unknown): KeyStatus {
         const key = validateKey(raw);
         if (!this.crypto.isEncryptionAvailable()) {
-            throw new KeyStoreError('This computer cannot encrypt the key, so Still will not save it.');
+            throw new KeyStoreError('This computer cannot encrypt the key, so Lull will not save it.');
         }
         this.files.write(this.path, this.crypto.encryptString(key));
         return this.status();

@@ -1,17 +1,17 @@
-// The only messages Still's own preload bridge carries between the UI and the
+// The only messages Lull's own preload bridge carries between the UI and the
 // main process. The SmartSpectra SDK uses its own separate channel.
 
 export const IPC = {
-    keyStatus: 'still:key:status',
-    keySave: 'still:key:save',
-    keyLoad: 'still:key:load',
-    keyRemove: 'still:key:remove',
-    settingsGet: 'still:settings:get',
-    settingsSave: 'still:settings:save',
-    deleteAll: 'still:delete-all',
-    openPortal: 'still:open-portal',
-    replay: 'still:replay',
-    saveRound: 'still:save-round',
+    keyStatus: 'lull:key:status',
+    keySave: 'lull:key:save',
+    keyLoad: 'lull:key:load',
+    keyRemove: 'lull:key:remove',
+    settingsGet: 'lull:settings:get',
+    settingsSave: 'lull:settings:save',
+    deleteAll: 'lull:delete-all',
+    openPortal: 'lull:open-portal',
+    replay: 'lull:replay',
+    saveRound: 'lull:save-round',
 } as const;
 
 export interface KeyStatus {
@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
     bestRound: null,
 };
 
-/** What the preload exposes on `window.still`. */
+/** What the preload exposes on `window.lull`. */
 export interface StillBridge {
     key: {
         status(): Promise<KeyStatus>;

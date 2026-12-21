@@ -59,7 +59,7 @@ export function CameraCheck({ fastExposure, onFastExposure, onReady, onReplay }:
                             <span>
                                 Camera speed{fps != null && `: ${Math.floor(fps)} frames per second`}
                                 <div className="hint">
-                                    {fps == null ? 'Still needs about 25. Checking takes 5 seconds and uses no credits.'
+                                    {fps == null ? 'Lull needs about 25. Checking takes 5 seconds and uses no credits.'
                                         : fps >= 25 ? 'Good.'
                                         : fps >= 20 ? 'Borderline. A light in front of you helps.'
                                         : 'Too low. Put a light in front of you (not behind), plug in the charger, then check again.'}

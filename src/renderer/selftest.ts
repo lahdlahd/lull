@@ -1,5 +1,5 @@
 // Development-only smoke test, active only when the main process loads the page with
-// #selftest (STILL_SELFTEST=1). Drives the real UI with recorded breathing:
+// #selftest (LULL_SELFTEST=1). Drives the real UI with recorded breathing:
 //  1. Replay mode from the welcome screen (no consent, camera or key), coach view on,
 //     shooting like a player: mostly in the steady moment, twice mid breath-in.
 //  2. Consent, key and camera check screens.
@@ -8,7 +8,7 @@ import type { RangeEngine } from '../game/engine';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const shot = async (name: string) => { console.log(`[shot] ${name}`); await sleep(700); };
 const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-type W = { __stillEngine?: RangeEngine; __stillGoto: (s: string) => void; __stillStart: (replay: boolean) => Promise<void> };
+type W = { __lullEngine?: RangeEngine; __lullGoto: (s: string) => void; __lullStart: (replay: boolean) => Promise<void> };
 const w = () => window as unknown as W;
 
 async function waitFor(id: string, ms = 10000): Promise<HTMLElement | null> {
@@ -30,9 +30,9 @@ const press = () => key(' ', 'Space');
 async function playRound(prefix: string, offPause: number[]) {
     await waitFor('range-canvas', 5000);
     await sleep(300);
-    let engine = w().__stillEngine;
+    let engine = w().__lullEngine;
     const t0 = performance.now();
-    while ((!engine || engine.phase === 'warmup') && performance.now() - t0 < 45000) { await sleep(200); engine = w().__stillEngine; }
+    while ((!engine || engine.phase === 'warmup') && performance.now() - t0 < 45000) { await sleep(200); engine = w().__lullEngine; }
     if (!engine) return { error: 'no engine' };
     let fired = 0, glowSince: number | null = null, upSince: number | null = null, shotSteady = false;
     const deadline = performance.now() + 200000;
@@ -60,7 +60,7 @@ async function playRound(prefix: string, offPause: number[]) {
 }
 
 export function installSelfTest() {
-    (window as unknown as { __stillSelfTest: () => Promise<unknown> }).__stillSelfTest = async () => {
+    (window as unknown as { __lullSelfTest: () => Promise<unknown> }).__lullSelfTest = async () => {
         const r: Record<string, unknown> = {};
         r.welcome = !!(await waitFor('welcome-replay', 5000));
         await shot('1-welcome');
@@ -73,7 +73,7 @@ export function installSelfTest() {
         r.replay = await playRound('3-replay', [2, 6]);
         r.cameraAfterReplay = q('camera-pill')?.textContent;
         // 2. Consent, key, camera check.
-        w().__stillGoto('welcome');
+        w().__lullGoto('welcome');
         await sleep(400);
         q('consent-accept')?.click();
         const input = await waitFor('key-input', 5000) as HTMLInputElement | null;

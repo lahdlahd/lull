@@ -1,4 +1,4 @@
-# Still — Milestone 0 results (15 Dec 2026)
+# Lull — Milestone 0 results (15 Dec 2026)
 
 Dell Latitude 5320, Windows 11, built-in webcam at 640×480, 30 fps with fast exposure (manual 31 ms) and a lamp in front.
 SmartSpectra Node SDK 3.5.0, telemetry off. Logs (numbers only, no images) are in `fixtures/`.

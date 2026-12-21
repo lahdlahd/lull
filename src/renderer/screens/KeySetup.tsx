@@ -27,7 +27,7 @@ export function KeySetup({ status, onSaved }: Props) {
         <div className="column">
             <h1>Add your Presage API key</h1>
             <p className="muted">
-                Still uses your own Presage SmartSpectra key. It is stored encrypted on this computer (never in
+                Lull uses your own Presage SmartSpectra key. It is stored encrypted on this computer (never in
                 plain text, never inside the app) and you can remove it in Settings.
             </p>
             <div className="card">
@@ -48,7 +48,7 @@ export function KeySetup({ status, onSaved }: Props) {
                     <button className="link-btn" onClick={() => void bridge().openPortal()}>Get a key from the Presage portal</button>
                 </p>
                 {status && !status.encryptionAvailable && (
-                    <p className="notice warn">This computer cannot encrypt saved secrets, so Still will not be able to store the key.</p>
+                    <p className="notice warn">This computer cannot encrypt saved secrets, so Lull will not be able to store the key.</p>
                 )}
                 {error && <p className="notice error" role="alert">{error}</p>}
                 <div className="row">

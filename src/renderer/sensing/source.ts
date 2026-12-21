@@ -35,7 +35,7 @@ export class Emitter {
 
     protected emit<K extends keyof SourceEvents>(ev: K, ...args: Parameters<SourceEvents[K]>): void {
         for (const fn of this.ls[ev] as Set<(...a: Parameters<SourceEvents[K]>) => void>) {
-            try { fn(...args); } catch (e) { console.error('[still] listener error', e); }
+            try { fn(...args); } catch (e) { console.error('[lull] listener error', e); }
         }
     }
 }

@@ -1,5 +1,5 @@
 // LiveSource: owns the camera and the SmartSpectra SDK for one round.
-// Still opens the camera itself (640×480, at least 24 fps, optional short exposure:
+// Lull opens the camera itself (640×480, at least 24 fps, optional short exposure:
 // M0 showed webcams halve their frame rate as a room darkens and the SDK then stops)
 // and hands the stream to the SDK. Only the three signals the game uses are
 // requested, and SDK telemetry is off. Nothing here records or stores video.
