@@ -3,3 +3,4 @@ dist/
 *.log
 still-m0-*.json
 build/
+docs/

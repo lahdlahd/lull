@@ -6,7 +6,7 @@
 export interface DuelEntry { name: string; score: number; note: string }
 
 export const DUEL: DuelEntry[] = [
-    { name: 'Joel (made the game)', score: 0, note: 'his own recorded breath' },
+    { name: 'Joel (made the game)', score: 82, note: 'his own recorded breath, 22 Dec' },
     { name: 'Sky', score: 56, note: 'first try, 22 Dec' },
     { name: 'Blind clicks', score: 40, note: 'clicks that ignore the breath (median of 40 rounds)' },
 ];
