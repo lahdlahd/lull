@@ -2,7 +2,7 @@
 
 **Archery you aim with your breath.** Your webcam and the [Presage SmartSpectra SDK](https://physiology.presagetech.com/) read your chest rising and falling. Breathe in and the sight rises, breathe out and it falls. After a clear breath out the bow arm settles: that's the lull. Release then.
 
-Submission for the DEV × Presage SmartSpectra SDK Challenge, Round Two. Demo video: https://youtu.be/-bPbdYbPV_4
+Submission for the DEV × Presage SmartSpectra SDK Challenge, Round Two. Demo video: https://youtu.be/A5NYAHmvM2U
 
 ## Play with no camera and no API key: clone, install, start
 
