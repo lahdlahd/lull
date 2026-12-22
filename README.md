@@ -4,7 +4,7 @@
 
 Submission for the DEV × Presage SmartSpectra SDK Challenge, Round Two.
 
-## Play in 60 seconds, no camera, no API key
+## Play with no camera and no API key: clone, install, start
 
 ```
 git clone https://github.com/lahdlahd/lull.git
