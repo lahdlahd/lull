@@ -200,6 +200,7 @@ export function App() {
                     <Summary
                         engine={finished.engine}
                         label={finished.label}
+                        duel={finished.label === 'Replay round'}
                         best={finished.best}
                         isNewBest={finished.isNewBest}
                         onAgain={() => startRound(roundCfg.replay)}

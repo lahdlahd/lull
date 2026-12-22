@@ -38,9 +38,9 @@ export function Welcome({ onAccept, declined, onDecline, onReplay }: Props) {
             <div className="row">
                 <button className="btn primary" data-testid="consent-accept" onClick={onAccept}>I understand, continue</button>
                 <button className="btn" data-testid="consent-decline" onClick={onDecline}>Not now</button>
-                <button className="btn" data-testid="welcome-replay" onClick={onReplay}>Try it without a camera</button>
+                <button className="btn" data-testid="welcome-replay" onClick={onReplay}>Play against Joel's breathing</button>
             </div>
-            <p className="hint">"Try it without a camera" plays the developer's recorded breathing (numbers only, recorded 15 Dec 2026): you time your shots against his breath. It needs no camera, no API key and no consent.</p>
+            <p className="hint"><b>No camera, no API key.</b> Play a round against the developer's recorded breathing (numbers only, recorded 15 Dec 2026) and compare your score with his, a first-time tester's and blind clicking.</p>
             {declined && (
                 <p className="notice">No problem. Lull needs the camera to read your breathing, so there is nothing to play without it. Continue whenever you are ready.</p>
             )}

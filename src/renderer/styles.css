@@ -192,3 +192,12 @@ tr.void td { color: var(--text-2); }
 .replay-tag { max-width: 280px; }
 .replay-cue { margin-top: 4px; color: var(--text); font-size: 14px; font-weight: 600; }
 button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.duel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3); margin-bottom: var(--s3); }
+.duel h2 { margin: 0 0 4px; }
+.duel table { width: 100%; margin-top: var(--s2); }
+.duel td { padding: 6px 8px; border: 0; }
+.duel td.bar { width: 45%; }
+.duel td.bar span { display: block; height: 14px; border-radius: 4px; background: var(--text-2); }
+.duel tr.you td { font-weight: 700; }
+.duel tr.you td.bar span { background: var(--accent); }
+.duel td.num { font-weight: 700; font-size: 18px; width: 48px; text-align: right; }

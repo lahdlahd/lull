@@ -82,7 +82,7 @@ export function CameraCheck({ fastExposure, onFastExposure, onReady, onReplay }:
                         {step !== 'idle' && step !== 'measuring' && <button className="btn" onClick={() => void cameraOff()}>Camera off</button>}
                         <button className="btn primary" data-testid="string-bow" disabled={step !== 'ok'} onClick={onReady}>String the bow</button>
                     </div>
-                    <p className="hint"><button className="link" data-testid="replay" onClick={onReplay}>No camera? Play Joel's recorded breathing</button></p>
+                    <p className="hint"><button className="link" data-testid="replay" onClick={onReplay}>No camera? Play against Joel's breathing</button></p>
                     <p className="hint">Stringing the bow takes about 20 seconds while the readings settle. Esc turns the camera off at any time.</p>
                 </div>
             </div>

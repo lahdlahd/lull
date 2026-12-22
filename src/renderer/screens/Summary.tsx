@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { bridge, cleanError } from '../bridge';
+import { DUEL } from '../../game/duel';
 import { scoreWord, spreadWord, type RangeEngine } from '../../game/engine';
 import { C, drawArrowHit, drawStrip, drawTarget } from '../range/draw';
 
-interface Props { engine: RangeEngine; label: string; best: number | null; isNewBest: boolean; onAgain: () => void; onSettings: () => void }
+interface Props { engine: RangeEngine; label: string; duel?: boolean; best: number | null; isNewBest: boolean; onAgain: () => void; onSettings: () => void }
 
 function Strip({ engine, t }: { engine: RangeEngine; t: number }) {
     const ref = useRef<HTMLCanvasElement>(null);
@@ -19,7 +20,7 @@ function Strip({ engine, t }: { engine: RangeEngine; t: number }) {
     return <canvas ref={ref} className="strip" aria-hidden="true" />;
 }
 
-export function Summary({ engine, label, best, isNewBest, onAgain, onSettings }: Props) {
+export function Summary({ engine, label, duel, best, isNewBest, onAgain, onSettings }: Props) {
     const s = useMemo(() => engine.summary(), [engine]);
     const [saved, setSaved] = useState<string | null>(null);
 
@@ -66,6 +67,26 @@ export function Summary({ engine, label, best, isNewBest, onAgain, onSettings }:
                 </div>
             </div>
             {saved && <p className="hint">{saved}</p>}
+            {duel && (
+                <div className="duel" data-testid="duel">
+                    <h2>Same breath, same bow</h2>
+                    <p className="muted">Everyone below played this exact recording of Joel's breathing. Only the timing of the release changed.</p>
+                    <table>
+                        <tbody>
+                            {[{ name: 'You', score: s.total, note: 'this round', you: true }, ...DUEL.filter((d) => d.score > 0).map((d) => ({ ...d, you: false }))]
+                                .sort((a, b) => b.score - a.score)
+                                .map((r) => (
+                                    <tr key={r.name} className={r.you ? 'you' : ''}>
+                                        <td>{r.name}</td>
+                                        <td className="bar"><span style={{ width: `${r.score}%` }} /></td>
+                                        <td className="num">{r.score}</td>
+                                        <td className="muted small">{r.note}</td>
+                                    </tr>
+                                ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
             <div className="summary-grid">
                 <div>
                     <canvas ref={targetRef} className="summary-target" aria-label="Where your arrows landed" role="img" />
