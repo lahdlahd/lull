@@ -123,7 +123,8 @@ function runSelfTest(win: BrowserWindow) {
     win.webContents.once('did-finish-load', () => {
         setTimeout(async () => {
             try {
-                const report = await win.webContents.executeJavaScript('window.__lullSelfTest ? window.__lullSelfTest() : "no self-test hook"');
+                const hook = process.env.LULL_DEMO === '1' ? '__lullDemo' : '__lullSelfTest';
+                const report = await win.webContents.executeJavaScript(`window.${hook} ? window.${hook}() : "no self-test hook"`);
                 console.log('[selftest]', typeof report === 'string' ? report : JSON.stringify(report));
             } catch (e) {
                 console.log('[selftest] failed', e);

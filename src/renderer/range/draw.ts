@@ -173,6 +173,7 @@ export interface CoachData {
     armed: boolean;
     settled: boolean;
     breathingRate: number | null;
+    replay: boolean;
 }
 
 /** Coach view: the last 10 s of breath, the settled moments, the pulse and each shot. */
@@ -213,7 +214,7 @@ export function drawCoach(g: CanvasRenderingContext2D, x: number, y: number, w: 
         `Bow arm: ${d.settled ? 'settled' : d.armed ? 'settling' : 'needs a breath out'}`,
         `Still for ${d.holdS.toFixed(1)} s of ${d.graceS}`,
         d.breathingRate != null ? `Breathing ${Math.round(d.breathingRate)}/min` : 'Breathing rate: waiting',
-        d.pulse != null ? `Pulse ${Math.round(d.pulse)}/min${d.resting != null ? ` (resting ${Math.round(d.resting)})` : ''}` : 'Pulse: waiting',
+        d.pulse != null ? `Pulse ${Math.round(d.pulse)}/min${d.resting != null ? ` (resting ${Math.round(d.resting)})` : ''}` : d.replay ? 'Pulse: not in this recording' : 'Pulse: waiting',
     ];
     g.font = '13px Inter Variable, sans-serif'; g.fillStyle = C.ink;
     g.fillText(bits.join('   ·   '), px, y + h - 14);

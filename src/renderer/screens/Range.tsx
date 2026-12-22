@@ -168,7 +168,7 @@ export function Range({ replay, coachGlow, coachView, onToggleCoach, reducedMoti
                 drawCoach(g, w / 2 - cw / 2, h - 178, cw, 160, {
                     now: latestT, recent: engine.recent, shots: engine.arrows, pulse: engine.pulseNow, resting: engine.resting,
                     holdS: engine.hold.stillSeconds(latestT), graceS: 4, armed: engine.sight.settling, settled: engine.glowOn,
-                    breathingRate: engine.breathingRateNow,
+                    breathingRate: engine.breathingRateNow, replay: !!replay,
                 });
             }
 
